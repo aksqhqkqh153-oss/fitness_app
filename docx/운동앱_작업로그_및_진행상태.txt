@@ -1,62 +1,54 @@
 [운동앱 작업로그 및 진행상태]
-기준일: 2026-03-27
+최종 업데이트: 2026-03-27
 
-1. 프로젝트 전환 목표
-- 기존 앱 구조를 유지하면서 종합 운동앱 방향으로 전환
-- Cloudflare + Railway + PostgreSQL 기반 운영 구조 반영
-- 운동 루틴 / 운동기록 / 운동일지 / 영양관리 / 교육프로그램 / 피드 / 데이터연동 구조 확장
+1. 현재 확인된 배포 상태
+- GitHub 저장소: aksqhqkqh153-oss/fitness_app
+- Cloudflare 배포 방식: Pages가 아니라 Workers Static Assets 기반으로 생성됨
+- Cloudflare Git 자동배포: 연결 완료
+- Production branch: main
+- Root directory: /
+- Deploy command: npx wrangler deploy
+- Build command: 미설정 상태였음
 
-2. 이번 업데이트 작업 내역
+2. 현재 발생했던 실제 문제
+- 접속 주소: https://fitnessapp.aksqhqkqh153.workers.dev
+- 증상: 화면이 흰색으로만 표시됨
+- 콘솔 오류:
+  1) Failed to load module script: MIME type "text/jsx"
+  2) site.webmanifest 404 Not Found
+- 원인 분석:
+  - Cloudflare가 frontend/dist 빌드 결과물이 아니라 frontend 소스 파일(.jsx)을 직접 서빙하는 상태였음
+  - wrangler 설정 파일이 루트에 없어서 정적 자산 디렉터리 지정이 누락된 상태였음
+  - Build command가 없어서 Cloudflare 배포 전에 Vite build가 실행되지 않았음
+
+3. 이번 조치 사항
 [완료]
-- 프론트 기본 명칭을 운동앱 방향으로 유지/정리
-- 배포 구조 메모를 docx 폴더에 기록
-- 백엔드 테이블 추가
-  * users
-  * workout_routines
-  * workout_logs
-  * workout_journals
-  * nutrition_logs
-  * feed_posts
-  * feed_comments
-  * education_programs
-  * instructors
-  * students
-  * media_assets
-- 운동 요약 API 추가: /api/fitness/summary
-- 루틴 API 추가: /api/workout-routines
-- 운동기록 API 추가: /api/workout-logs
-- 운동일지 API 추가: /api/workout-journals
-- 영양관리 API 추가: /api/nutrition-logs
-- 교육프로그램 API 추가: /api/education-programs
-- 교육생 등록 API 추가: /api/education-programs/{program_id}/students
-- 자료 목록/등록 API 추가: /api/media-assets
-- 프론트 화면 실제 연결
-  * 홈 요약 카드 일부 연결
-  * 루틴/기록관리 화면 연결
-  * 영양관리 화면 연결
-  * 교육프로그램 화면 연결
-- 프론트 production build 재생성
-- backend/static 동기화
-
-[부분완료]
-- 홈 피드: 기존 피드 구조 유지 + 운동앱 데이터 요약 카드 추가 가능 상태
-- 데이터연동: media_assets 및 외부 URL 저장 구조까지 반영, 실제 외부 운동 데이터 API 연동은 미완료
-- Railway PostgreSQL: 코드상 호환 구조 유지, 실제 운영 환경 DB 마이그레이션은 사용 환경에서 최종 점검 필요
+- 로컬에서 frontend npm install 완료
+- 로컬에서 frontend npm run build 완료
+- frontend/dist 생성 확인 완료
+- 루트에 wrangler.jsonc 추가 완료
+- wrangler.jsonc 내 Cloudflare Workers 정적 자산 경로를 ./frontend/dist 로 지정 완료
+- 현재 문제 원인 및 조치 방향을 문서로 기록 완료
 
 [미완료]
-- 운동 피드 전용 해시태그/카테고리 체계
-- 운동 사진/영상 업로드를 위한 외부 스토리지 실연동
-- 인바디/웨어러블/헬스 데이터 자동연동
-- 강사/교육생 권한 분리 UI
-- 관리자 페이지 내 운동앱 전용 통계 대시보드
-- PostgreSQL 운영 데이터 마이그레이션 검증
-- Cloudflare / Railway 실배포 환경변수 최종 점검
+- Cloudflare 대시보드에서 Build command 직접 입력 필요
+- Cloudflare에서 재배포 후 workers.dev 주소 재점검 필요
+- Railway 백엔드 Git 자동배포 연결 필요
+- PostgreSQL 연결 필요
+- 프론트 API 주소와 Railway 도메인 연동 필요
 
-3. 점검 결과
-- backend/app/*.py 파이썬 컴파일 통과
-- frontend npm run build 통과
+4. 현재 기준 권장 Cloudflare 설정값
+- Build command:
+  cd frontend && npm ci && npm run build
+- Deploy command:
+  npx wrangler deploy
+- Production branch:
+  main
+- Root directory:
+  /
 
-4. 추후 GPT 점검 참고사항
-- 운동앱 확장 작업 시 docx 폴더의 메모 파일을 우선 참고
-- 프론트 수정 시 frontend/src/App.jsx, frontend/src/api.js, frontend/dist 동시 점검
-- 백엔드 수정 시 backend/app/main.py, backend/app/db.py, backend/app/settings.py 우선 점검
+5. 다음 확인 포인트
+- workers.dev 접속 시 흰 화면 해소 여부
+- assets/index-xxxx.js, assets/index-xxxx.css 가 정상 응답되는지
+- site.webmanifest 404 해소 여부
+- 브라우저 콘솔에서 text/jsx MIME 오류가 사라졌는지
